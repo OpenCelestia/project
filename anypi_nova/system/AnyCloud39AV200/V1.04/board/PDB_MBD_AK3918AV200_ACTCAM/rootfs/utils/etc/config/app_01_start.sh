@@ -43,6 +43,8 @@ insmod /usr/modules/ak_venc_bridge.ko
 
 insmod /usr/modules/ak_ipu.ko
 # 触摸为内核内建 goodix 驱动（中断式），无需 insmod
+# SC7U22 IMU on GPIO bit-bang i2c (touch owns hardware i2c-2); background, not boot-critical
+/usr/sbin/imu_driver.sh &
 insmod /usr/modules/ak_pcm.ko
 insmod /usr/modules/ak_npu.ko
 
@@ -63,8 +65,10 @@ uptime
 echo "finish to init"
 # ---- GT911 唤醒 + 触摸节点解析（NOR 自足版，空 SD NAND 板也能正常触摸）----
 # GT911 上电因 INT 高复位进入睡眠态：配置区可读（probe 日志正常）但永不扫描、
-# 永不发中断，必须在桌面启动前用 INT(GPIO10) 高脉冲 200ms 唤醒。
-# 该逻辑必须在 NOR 内的 app_01_start.sh 自带，不能只放在 SD 卡脚本里。
+# 永不发中断，必须在桌面启动前用 INT(GPIO10) 高脉冲 200ms 唤醒。2026-09-14 教训：
+# 该逻辑原本只存在于 SD 卡 touch_daemon_start.sh（由人工 wrapper 调用），整片
+# 烧录/空 SD 板上链路即断、触摸全死——故 NOR 内的 app_01_start.sh 必须自带。
+# 详见 docs/guide/gt911-touch-migration.md §10。
 G911_GPIO=10
 [ -e /sys/class/gpio/gpio$G911_GPIO ] || echo $G911_GPIO > /sys/class/gpio/export 2>/dev/null
 echo out > /sys/class/gpio/gpio$G911_GPIO/direction 2>/dev/null
@@ -84,5 +88,10 @@ if [ -n "$node" ]; then
     export TSLIB_TSDEVICE="/dev/input/$node"
 else
     export TSLIB_TSDEVICE=/dev/input/event0
+fi
+# 触摸运行环境（clk 半频哨兵 / GT911 唤醒 / 节点导出自检）在板级脚本里，
+# 不再反向依赖 /mnt/install/apps/emu 下的文件 —— emu 换包/卸载不影响开机触摸。
+if [ -f /etc/config/touch_env.sh ]; then
+    . /etc/config/touch_env.sh
 fi
 exec /usr/sbin/start_ipc_main.sh

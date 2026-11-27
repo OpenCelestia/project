@@ -1,0 +1,30 @@
+# 分区样板: nova (AK3918AV200 / 16MB NOR / V3.00 双系统快启 + romfs rootfs)
+# 用法: 由 project/anypi_nova/build_soc_system.sh 在整包编译时自动调用
+#       bash scripts/gen_partition.sh configs/partition/parts_nova_fast.def
+# 约束: ROOTFS 必须是索引 9 (env bootargs root=/dev/mtdblock9)
+
+MTD_DEV      = spi0.0
+FLASH_TYPE   = NOR
+FLASH_SIZE   = 0x1000000
+ERASE_SIZE   = 0x1000
+PRODUCT      = nova
+ENV_CFG      = env_av200_256MB_nova_fast_sqsh4.cfg
+BURNTOOL_TXT = config_av200_256MB_nova_fast_sqsh4.txt
+DTS          = EVB_CBDM_KM02X_ACTION_FASTSYS_romfs_V1.0.0.dts
+UBOOT_DEFCONFIG = ak3918av200_fast_nor_spl_defconfig
+
+# PART  名称     大小       烧录文件(仅 ENV/ENVBAK 写 - 自动推导, 其余必填; size '-' 表剩余)
+PART    SPL      0x20000    u-boot-spl_spi_boot.bin
+PART    OPENSBI  0x20000    fw_jump_header.bin
+PART    ENV      0x1000     -
+PART    ENVBAK   0x1000     -
+PART    UBOOT    0x50000    u-boot.bin
+PART    ISPCONF  0x28000    isp.conf
+PART    FASTSYS  0xb0000    fastsys_uImage
+PART    DTB      0x10000    EVB_CBDM_KM02X_ACTION_FASTSYS_romfs_V1.0.0.dtb
+PART    KERNEL   0x380000   uImage_fast
+# ROOTFS: keep ~64K margin over current romfs.img; remainder goes to APP for libstdc++.
+PART    ROOTFS   0x3C0000   romfs.img
+PART    CONFIG   0x60000    usr.jffs2
+PART    APP      -          usr.sqsh4
+PART    ARGS     0x8000     bdparam.dtb

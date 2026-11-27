@@ -808,7 +808,7 @@ CONFIG_INPUT_EVDEV=y
 # CONFIG_INPUT_JOYSTICK is not set
 # CONFIG_INPUT_TABLET is not set
 CONFIG_INPUT_TOUCHSCREEN=y
-# 内建 GT911 中断驱动（替换 ts_gt9xx.ko + 用户态轮询，桌面走 evdev）
+# 内建 GT911 中断驱动（替换 ts_gt9xx.ko + gt911d 轮询守护，桌面/emu 统一走 evdev）
 CONFIG_TOUCHSCREEN_GOODIX=y
 CONFIG_INPUT_MISC=y
 # CONFIG_RMI4_CORE is not set

@@ -189,20 +189,17 @@ start_wpa_supplicant()
         log_err "start_wpa_supplicant: wlan0 missing"
         return 1
     fi
-    if [ -S "$WPA_CTRL" ]; then
+    if [ -S "$WPA_CTRL" ] && pidof wpa_supplicant >/dev/null 2>&1; then
         log "wpa_supplicant ctrl socket ready: $WPA_CTRL"
         return 0
     fi
+    # [netplay fix] killall 后残留的 ctrl socket 会让新 wpa 绑定失败
+    # （Address in use -> Failed to add interface），必须清掉再启动
+    rm -f "$WPA_CTRL" 2>/dev/null
     if pidof wpa_supplicant >/dev/null 2>&1; then
-        log "wpa_supplicant running, wait for ctrl socket..."
-        i=0
-        while [ $i -lt 5 ]; do
-            [ -S "$WPA_CTRL" ] && return 0
-            sleep 1
-            i=$((i + 1))
-        done
-        log_err "wpa_supplicant running but no ctrl socket at $WPA_CTRL"
-        return 1
+        killall wpa_supplicant 2>/dev/null
+        sleep 1
+        rm -f "$WPA_CTRL" 2>/dev/null
     fi
     if [ ! -x "$WPA_BIN" ]; then
         log_err "wpa_supplicant not found: $WPA_BIN"
@@ -243,11 +240,11 @@ wifi_load_modules()
     insmod_check "$CFG_KO" || return 1
     if lsmod | grep -q ak_mci; then
         # Early SD: ak_mci already up on mmc1; add ATBM for mmc2 (km02x order)
-        insmod_check "$WIFI_KO" atbm_printk_mask=0 || return 1
+        insmod_check "$WIFI_KO" wifi_bt_comb=1 atbm_printk_mask=0 || return 1
         sleep 2
     else
         # Cold path: ATBM registers SDIO driver, then ak_mci probes mmc1+mmc2
-        insmod_check "$WIFI_KO" atbm_printk_mask=0 || return 1
+        insmod_check "$WIFI_KO" wifi_bt_comb=1 atbm_printk_mask=0 || return 1
         sleep 1
         insmod_check "$MCI_KO" || return 1
         sleep 2

@@ -357,23 +357,42 @@ prepare_install_pack_and_exclude_list()
         cp -af "$utils_usr_dir/lib"/. rootfs/usr/lib/ 2>/dev/null || true
     fi
 
-    ipc_name="${CONFIG_APP_MAIN_TARGET:-ipc_main}"
+    # CONFIG_APP_MAIN_TARGET normally arrives via build.sh exports, but the
+    # out-tree config.mk overlay can lack it; resolve by the same alias chain
+    # create_squashfs.sh uses (preferred target, then nova_main, then legacy
+    # ipc_main) and stage under the basename actually found, so the flash
+    # name always matches the binary that was really built.
+    ipc_name="${CONFIG_APP_MAIN_TARGET:-nova_main}"
     ipc_src=""
-    for cand in "./rootfs/$ipc_name" "./$ipc_name" "./rootfs/ipc_main" "rootfs/usr/sbin/$ipc_name"; do
+    ipc_staged=""
+    for cand in \
+        "./rootfs/$ipc_name" "./$ipc_name" \
+        "./rootfs/nova_main" "./nova_main" \
+        "./rootfs/ipc_main" "./ipc_main" \
+        "rootfs/usr/sbin/$ipc_name"
+    do
         if [ -f "$cand" ]; then
             ipc_src="$cand"
+            ipc_staged=$(basename "$cand")
             break
         fi
     done
     if [ -n "$ipc_src" ]; then
         mkdir -p rootfs/usr/sbin
-        cp -af "$ipc_src" "rootfs/usr/sbin/$ipc_name"
-        chmod +x "rootfs/usr/sbin/$ipc_name" 2>/dev/null || true
-        echo "[install] $ipc_name on flash: rootfs/usr/sbin/$ipc_name (from $ipc_src)" >&2
-        # Drop the old ipc_home alias so the process name stays $ipc_name.
+        cp -af "$ipc_src" "rootfs/usr/sbin/$ipc_staged"
+        chmod +x "rootfs/usr/sbin/$ipc_staged" 2>/dev/null || true
+        echo "[install] $ipc_staged on flash: rootfs/usr/sbin/$ipc_staged (from $ipc_src)" >&2
+        # Keep the legacy ipc_main alias when staging under another name: an
+        # older /etc/config/settings.json still points program= at ipc_main,
+        # and app_main execs that path after checking access().
+        if [ "$ipc_staged" != "ipc_main" ] && [ "$ipc_staged" != "ipc_home" ]; then
+            cp -af "$ipc_src" rootfs/usr/sbin/ipc_main
+            chmod +x rootfs/usr/sbin/ipc_main 2>/dev/null || true
+        fi
+        # Drop the old ipc_home alias so the process name stays $ipc_staged.
         rm -f rootfs/usr/sbin/ipc_home 2>/dev/null || true
     else
-        echo "[install] WARN: $ipc_name not found; usr.sqsh4 may miss main binary" >&2
+        echo "[install] WARN: main binary ($ipc_name/nova_main/ipc_main) not found; usr.sqsh4 may miss it" >&2
     fi
 
     gui_img_src=""
@@ -402,6 +421,27 @@ prepare_install_pack_and_exclude_list()
         echo "[install] staged gui images -> rootfs/usr/gui/image/ ($n_gui files)" >&2
     else
         echo "[install] launcher res/image/$gui_res_tag not found, skip gui image stage" >&2
+    fi
+
+    # Tablet module install writes apps to utils/usr/apps. Merge complete
+    # packages onto rootfs/usr/apps so the SD split below packs them into
+    # install/apps (the tree burned to /mnt/install).
+    if [ -n "$utils_usr_dir" ] && [ -d "$utils_usr_dir/apps" ]; then
+        mkdir -p rootfs/usr/apps
+        for app_dir in "$utils_usr_dir/apps"/*; do
+            [ -d "$app_dir" ] || continue
+            app_id=$(basename "$app_dir")
+            if [ ! -f "$app_dir/app.json" ]; then
+                continue
+            fi
+            if ! ls "$app_dir"/lib/*.so >/dev/null 2>&1; then
+                echo "[install] skip incomplete utils apps/$app_id" >&2
+                continue
+            fi
+            rm -rf "rootfs/usr/apps/$app_id"
+            cp -af "$app_dir" "rootfs/usr/apps/"
+            echo "[install] merged utils apps/$app_id -> rootfs/usr/apps" >&2
+        done
     fi
 
     if [ -d rootfs/usr/apps ] && [ "$(ls -A rootfs/usr/apps 2>/dev/null)" ]; then

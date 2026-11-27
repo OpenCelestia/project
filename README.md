@@ -1,16 +1,12 @@
-<p align="right"><a href="README.en.md">English</a> | <b>中文</b></p>
-
 # Celestia · project
 
-各产品的工程配置与打包入口。
+各产品/目标板的工程配置与打包入口。当前包含三套产品：
 
-| 产品 | SoC / SDK | 形态 |
-|------|-----------|------|
-| `anypi_nova` | AnyCloud39AV200 / V1.04 | TABLET |
-| `anypi_nova_dev` | AnyCloud39AV200 / V1.04 | TABLET（EVB） |
-| `anypi_luna` | AnyCloud39AV100_V2 / V2.05 | WEARABLE |
-| `anypi_luna_dev` | AnyCloud39AV100_V2 / V2.04 | IOTCamera |
-| `anypi_mira_dev` | Sky39AV130 / V1.01 | IOTCamera（AOS） |
+| 产品 | 目标板 / SoC |
+|------|--------------|
+| `anypi_luna` | AK3918 系列（AnyCloud39AV100_V2） |
+| `anypi_nova_dev` | AK3918AV200（AnyCloud39AV200） |
+| `anypi_nova_dev` | AK3918AV200 精简版 |
 
 每个产品目录包含 `config`、`config.mk`、`include`、`build_soc_system.sh`、`package.sh` 等构建与打包配置。
 
@@ -22,7 +18,9 @@
 
 以 **Apache License 2.0** 授权，详见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
 
-> 源码和配置是 **A 级 Apache-2.0**。各产品 overlay 里的 `.ko` / `.so` / `.a`、模型、字库和烧录镜像是 **C 级**：留在本仓库，供板级启动，但不受 Apache-2.0 覆盖，也不能再许可成 Apache-2.0。名单见 [NOTICE](NOTICE)。芯片 SDK（`system/AnyCloud*`、`system/Sky39AV130`）是 **D 级**，不在本仓库。Wi-Fi 口令保持空白或 `YOUR_WIFI_PSK`。详见 [docs/open-source.md](https://github.com/OpenCelestia/docs/blob/main/open-source.md)。
+> ⚠️ **重要**：各产品 `system/AnyCloud39AV*` 目录为 **Anyka SoC BSP/SDK（厂商专有）**，以及 `patch/platform/lib/` 下的 `libak_nne`、`libak_nna`、`libmpi_svp` 等**厂商二进制**、模型/字库/烧录工具，均**不受 Apache-2.0 覆盖**，不得随开源版本公开分发，须经授权渠道单独获取。
+>
+> 板级配置（`wpa_supplicant.conf`、`*_wlan_config.ini` 等）**不得**包含真实 Wi-Fi 凭据，请使用占位符。
 
 ## 贡献
 

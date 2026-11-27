@@ -11,10 +11,9 @@ Third-party / vendor components  (NOT covered by the Apache-2.0 license above)
 --------------------------------------------------------------------------------
 
 This repository contains board bring-up assets that include vendor-proprietary
-and commercial third-party material. These files are open-source tier C: they
-are distributed in this repository, they are the property of their respective
-owners, and they are NOT covered by the Apache-2.0 license above. Do not
-relicense them as Apache-2.0:
+and commercial third-party material. These are the property of their respective
+owners, are subject to separate license terms, and must be removed or licensed
+appropriately before public redistribution:
 
   - system/AnyCloud39AV*/**                 Anyka SoC BSP/SDK (vendor proprietary)
   - **/patch/platform/lib/libak_nne.{so,a}  Anyka NN engine (vendor)

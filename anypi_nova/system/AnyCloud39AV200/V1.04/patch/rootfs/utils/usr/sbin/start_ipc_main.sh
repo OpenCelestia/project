@@ -9,14 +9,17 @@ if [ "$1" = "--bg" ]; then
 	BG=1
 fi
 
-if [ -f "$MOUNT_SCRIPT" ]; then
+# Home-first: app_01_start may set START_IPC_SKIP_MOUNT=1 and mount SD in bg.
+# Never block nova_main on SD here.
+if [ -z "$START_IPC_SKIP_MOUNT" ] && [ -f "$MOUNT_SCRIPT" ]; then
 	. "$MOUNT_SCRIPT" mount || true
 fi
 
 export TSLIB_CONFFILE=/etc/config/ts.rgb.conf
 export TSLIB_CALIBFILE=/etc/config/ts_calibrate.rgb.conf
 export TSLIB_PLUGINDIR=/usr/lib/ts
-# 节点号会漂移：仅当上游未探测到 goodix 节点时才兜底 event0，不要覆盖已设值
+# 节点号会漂移（uinput 手柄可能占 event0）：仅当上游（touch_daemon_start.sh）
+# 未探测到 goodix 节点时才兜底 event0，不要覆盖已设值
 [ -n "$TSLIB_TSDEVICE" ] || export TSLIB_TSDEVICE=/dev/input/event0
 export TSLIB_CONSOLEDEVICE=none
 

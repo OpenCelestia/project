@@ -1126,12 +1126,14 @@
 
     touch-screen@14 {
         /* 内建主线 goodix 驱动（中断式），替换闭源 ts_gt9xx.ko。
-         * 不可同时给 irq-gpios + reset-gpios——两 GPIO 齐全会触发
+         * 注意一：不可同时给 irq-gpios + reset-gpios——两 GPIO 齐全会触发
          * 驱动的"从磁盘加载配置"路径（goodix_911_cfg.bin），而本板
          * firmware_class.ko 在 probe 时段尚未加载，request_firmware_nowait
          * 返回 -22 导致 probe 失败。
-         * 不给任何 gpios（中断经 interrupts-extended 获取），让 GPIO10
-         * 保持 sysfs 可用，供启动脚本 INT 高脉冲唤醒睡眠态 GT911。 */
+         * 注意二：不给任何 gpios（中断经 interrupts-extended 获取），让
+         * GPIO10 保持 sysfs 可用——旧 rootfs 的 ts_gt9xx insmod 会把 IC
+         * 弄进睡眠（配置区读 0、不上报），用户态 touch_daemon_start.sh
+         * 需在桌面启动前用 INT 高脉冲唤醒（GT911 睡眠态读配置全 0）。 */
         compatible = "goodix,gt911";
         reg = <0x14>;
         pinctrl-names = "default";

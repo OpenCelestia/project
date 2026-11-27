@@ -7,14 +7,14 @@
   "wifi": {
     "enable": 1,
     "ssid": "akdemo",
-    "psk": "",
+    "psk": "enc:v1:",
     "ability": 2,
     "mode": 0,
     "auto_connect": 0,
     "ap": {
       "enable": 0,
       "ssid": "wifi_ap",
-      "psk": ""
+      "psk": "enc:v1:"
     }
   },
   "storage": {
@@ -92,7 +92,8 @@
       {"app_id": "camera", "install_path": "/usr/apps/camera", "enabled": true},
       {"app_id": "audio_algo", "install_path": "/usr/apps/audio_algo", "enabled": true},
       {"app_id": "setting", "install_path": "/usr/apps/setting", "enabled": true},
-      {"app_id": "volc_engine", "install_path": "/usr/apps/volc_engine", "enabled": false}
+      {"app_id": "volc_engine", "install_path": "/usr/apps/volc_engine", "enabled": true},
+      {"app_id": "calculator", "install_path": "/usr/apps/calculator", "enabled": true}
     ]
   }
 }

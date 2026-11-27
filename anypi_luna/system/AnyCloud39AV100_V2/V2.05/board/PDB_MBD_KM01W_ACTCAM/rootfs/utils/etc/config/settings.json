@@ -25,13 +25,13 @@
   "wifi": {
     "enable": 1,
     "ssid": "Anyka_MI_AE_7F",
-    "psk": "",
+    "psk": "enc:v1:",
     "ability": 2,
     "mode": 0,
     "ap": {
       "enable": 0,
       "ssid": "wifi_ap",
-      "psk": ""
+      "psk": "enc:v1:"
     }
   },
   "installed_apps": {

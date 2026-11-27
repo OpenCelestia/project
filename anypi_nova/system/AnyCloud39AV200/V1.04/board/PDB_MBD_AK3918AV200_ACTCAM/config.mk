@@ -23,7 +23,7 @@ CONFIG_CHIP_TYPE=KM02X
 #  LCD       | ST7262 800x480 RGB   | (固定 lcd.sh)        | ak_lcd.ko
 #  Touch     | GT911 (I2C 0x14)     | CONFIG_SCREEN_TYPE   | 内核 goodix 中断驱动（非 ts_gt9xx.ko）
 #  WiFi      | ATBM6162 SDIO (mmc2) | CONFIG_WIFI_TYPE     | ATBM6162_wifi_sdio.ko + cfg80211.ko
-#  IMU       | 无 (DTS IMU=0)       | CONFIG_IMU_TYPE      | 无
+#  IMU       | SC7U22 (GPIO位拆17/18)| CONFIG_IMU_TYPE     | ak_sc7u22.ko + ak_gpio_i2c.ko + i2c-algo-bit.ko
 #  Ethernet  | 无 (DTS eth disable) | CONFIG_ETHERNET      | 无 (不用 ak_eth.ko)
 #
 ###############################################################################
@@ -31,7 +31,7 @@ CONFIG_CHIP_TYPE=KM02X
 CONFIG_SENSOR_TYPE=ov8856
 CONFIG_SCREEN_TYPE=gt9xx
 CONFIG_WIFI_TYPE=atbm6162
-CONFIG_IMU_TYPE=NO_IMU
+CONFIG_IMU_TYPE=SC7U22
 CONFIG_ETHERNET=NO
 
 # Flash类型配置(NOR, NAND)

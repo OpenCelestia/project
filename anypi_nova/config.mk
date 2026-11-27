@@ -71,9 +71,6 @@ CONFIG_THIRD_PARTY_SO_ALLOWLIST = zxing cjson curl zlib iniparser iconv freetype
 # Cloud Services
 # ============================================================
 CONFIG_APP_CLOUD_TUYA = n
-# Volc RTC sources stay under application/cloud/volc_engine as an integration
-# reference and are not built. Set this and CONFIG_APP_TABLET_VOLC_ENGINE back
-# to y to build them.
 CONFIG_APP_CLOUD_VOLC = n
 # Note: CONFIG_APP_CLOUD_ALIYUN is defined in cloud/aliyun/Makefile
 
@@ -106,8 +103,14 @@ CONFIG_APP_TABLET_IPC_CAMERA = y
 CONFIG_APP_TABLET_CAMERA = y
 CONFIG_APP_TABLET_AUDIO_ALGO = y
 CONFIG_APP_TABLET_SETTING = y
-# Tablet Volc app stays in the tree as an integration reference and is not built.
 CONFIG_APP_TABLET_VOLC_ENGINE = n
+CONFIG_APP_TABLET_CALCULATOR = y
+CONFIG_APP_TABLET_SNAKE = y
+CONFIG_APP_TABLET_EMU = y
+CONFIG_APP_TABLET_GALLERY = y
+CONFIG_APP_TABLET_RECODER = y
+CONFIG_APP_TABLET_MUSIC_PLAYER = y
+CONFIG_APP_TABLET_CALENDAR = y
 
 # ============================================================
 # USB Mass Storage (export SD to PC; settings tab for mode switch)
@@ -400,6 +403,8 @@ CONFIG_THIRD_PARTY_OPENSSL_MINIMAL = y
 # ============================================================
 # Data Format Libraries
 # ============================================================
+CONFIG_THIRD_PARTY_NIMBLE = y
+CONFIG_THIRD_PARTY_NIMBLE_VERSION = nimble_v42
 CONFIG_THIRD_PARTY_CJSON = y
 CONFIG_THIRD_PARTY_CJSON_VERSION = 1.7.15
 

@@ -7,7 +7,7 @@
   "wifi": {
     "enable": 1,
     "ssid": "akdemo",
-    "psk": "",
+    "psk": "enc:v1:",
     "ability": 0,
     "mode": 0,
     "auto_connect": 1

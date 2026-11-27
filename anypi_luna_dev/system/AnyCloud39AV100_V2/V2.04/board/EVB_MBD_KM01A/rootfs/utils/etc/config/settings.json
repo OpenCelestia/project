@@ -7,14 +7,14 @@
   "wifi": {
     "enable": 1,
     "ssid": "akdemo",
-    "psk": "",
+    "psk": "enc:v1:",
     "ability": 2,
     "mode": 0,
     "auto_connect": 1,
     "ap": {
       "enable": 0,
       "ssid": "wifi_ap",
-      "psk": ""
+      "psk": "enc:v1:"
     }
   },
   "device": {
