@@ -34,6 +34,12 @@ CONFIG_CELESTIA_FASTSYS = n
 CONFIG_WIFI_TYPE = atbm6032
 
 ############################################################
+## BLE (docs/architecture/ble_unified_nimble_bluez.md)
+## atbm6032: independent atbm_ble.ko path. Do not set STACK=none (blocks HAL).
+############################################################
+CONFIG_BLE_TRANSPORT = atbm_ble_legacy
+
+############################################################
 ## Application Layer Configuration
 ############################################################
 # Application layer modules configuration

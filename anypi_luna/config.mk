@@ -35,6 +35,13 @@ CONFIG_CELESTIA_FASTSYS = n
 # atbm* / rtl* / ssv*             -> HAL wpa_supplicant backend (wlan0)
 CONFIG_WIFI_TYPE = aic8800
 
+############################################################
+## BLE (docs/architecture/ble_unified_nimble_bluez.md)
+## aic8800 has no atbm_ble HAL backend yet; start() returns NOT_SUPPORTED.
+############################################################
+CONFIG_BLE_STACK = none
+CONFIG_BLE_TRANSPORT = none
+
 # LCD logical resolution (SSOT; see docs/03-framework/design/LUNA_NOVA_PLATFORM_ADAPTATION_PLAN.md)
 CONFIG_LCD_HOR_RES = 240
 CONFIG_LCD_VER_RES = 240

@@ -85,7 +85,9 @@ while IFS= read -r udc; do
     patch_umd "$uspace/src/umm/u_mm_debug.c"
 done < <(find "$REPO_ROOT/out/$PRODUCT_DIR_NAME/build" -path '*/uspace/include/u_default_config.h' 2>/dev/null)
 
-STAGED="$REPO_ROOT/out/$PRODUCT_DIR_NAME/build/system/Sky39AV130/V1.01/os/kernel"
+_mira_sdk_ver=${CONFIG_SOC_SDK_VERSION:-$(sed -n 's/^CONFIG_SOC_SDK_VERSION *= *//p' "$REPO_ROOT/project/$PRODUCT_DIR_NAME/config.mk" | head -1)}
+_mira_sdk_ver=${_mira_sdk_ver:-V1.03}
+STAGED="$REPO_ROOT/out/$PRODUCT_DIR_NAME/build/system/Sky39AV130/$_mira_sdk_ver/os/kernel"
 if test -f "$STAGED/kernel/core/mk/uspace/include/u_default_config.h"; then
     patch_udc "$STAGED/kernel/core/mk/uspace/include/u_default_config.h"
     patch_umd "$STAGED/kernel/core/mk/uspace/src/umm/u_mm_debug.c"

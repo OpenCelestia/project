@@ -16,6 +16,12 @@ CONFIG_OS_NAME = linux
 # Corresponding directory: system/$CONFIG_SOC_PLATFORM/$CONFIG_SDK_VERSION/board/$CONFIG_BOARD
 CONFIG_BOARD = EVB_MBD_AK3918AV200
 
+############################################################
+## BLE (docs/architecture/ble_unified_nimble_bluez.md)
+## EVB WiFi is atbm6032 (board config.mk); HAL uses atbm_ble.ko legacy path.
+############################################################
+CONFIG_BLE_TRANSPORT = atbm_ble_legacy
+
 # Board feature support
 CONFIG_BOARD_SUPPORT_DMIC = y
 CONFIG_BOARD_SUPPORT_LCD = y
@@ -48,7 +54,7 @@ CONFIG_THIRD_PARTY_SO_ALLOWLIST = zxing cjson curl zlib iniparser iconv lvgl lib
 # Cloud Services
 # ============================================================
 CONFIG_APP_CLOUD_TUYA = n
-CONFIG_APP_CLOUD_VOLC = n
+CONFIG_APP_CLOUD_VOLC = y
 # Note: CONFIG_APP_CLOUD_ALIYUN is defined in cloud/aliyun/Makefile
 
 # Cloud Link Support (for OTA encrypted firmware)
@@ -78,7 +84,7 @@ CONFIG_APP_TABLET_IPC_CAMERA = y
 CONFIG_APP_TABLET_CAMERA = y
 CONFIG_APP_TABLET_AUDIO_ALGO = y
 CONFIG_APP_TABLET_SETTING = y
-CONFIG_APP_TABLET_VOLC_ENGINE = n
+CONFIG_APP_TABLET_VOLC_ENGINE = y
 CONFIG_APP_TABLET_CALCULATOR = y
 CONFIG_APP_TABLET_SNAKE = y
 

@@ -1,0 +1,293 @@
+/*
+ * sky 3918av130 dev board dts
+ *
+ * Copyright (C) 2020 Anyka(Guangzhou) Microelectronics Technology Co., Ltd.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ */
+
+/dts-v1/;
+#include "EVB_CBDM_AK3918AV130N_V1.0.0.dtsi"
+
+/ {
+    compatible = "anyka,ak3918av130";
+    model = "EVB_CBDM_AK3918AV130N_V1.0.0 board";
+    version = "V1.0.00";
+
+    /*
+     * MIRA: bootargs override. sky_ak3918av130.dtsi still carries the V1.01
+     * "mtdparts=spi0.0:" format, but the V1.03 MTD parser only accepts
+     * "mtdparts=spi-nor:" on AK3918AV130 (soc/hal/nor_flash.c mtd_name[]);
+     * with the old prefix the partition list stays empty and post_load's
+     * aos_mtd_get_by_std_part("KERNEL") returns NULL -> post load fails
+     * with ret=-22. Table mirrors burntool config_spl_nor_alios.txt exactly.
+     */
+    chosen {
+        bootargs = "console=ttySAK0,115200n8 root=/dev/mtdblock6 rootfstype=squashfs init=/sbin/init mtdparts=spi-nor:64K@0x0(SPL),4K@0x10000(ENV),4K@0x11000(ENVBK),64K@0x12000(DTB),220K@0x22000(UBOOT),3584K@0x59000(KERNEL),6400K@0x3D9000(ROOTFS),896K@0xA19000(CONFIG),272K@0xAF9000(CONFIG2),32K@0xB3D000(LASTWORD),4K@0xB45000(USER1),4K@0xB46000(USER2)";
+    };
+};
+
+/*
+ * ircut/irled control via /dev/cis_ctrl (RTOS ioctl path).
+ * without this node cis_array[].ir/.ircut stay NULL and
+ * IOC_CSI_SET_IRLED / IOC_CSI_SET_IRCUT_STATE silently fail.
+ */
+&cis_control {
+    status = "okay";
+
+    ircut_gpio_0: ircut_gpio@0 {
+        gpios-a = <&gpio XGPIO_054 0>;  /* IRCUT_A: gpio54 */
+        gpios-b = <&gpio XGPIO_053 1>;  /* IRCUT_B: gpio53 */
+        delay-ms = <100>;               /* 100ms 无声，加长脉宽试吸合 */
+        control-cis = <0>;
+    };
+
+    ir_led_gpio_0: ir_led_gpio@0 {
+        gpios = <&gpio XGPIO_026 1>;    /* same ir_led as &leds node below */
+        control-cis = <0>;
+    };
+};
+
+
+&i2c0 {
+    pinctrl-names = "default";
+    pinctrl-0 = <&i2c0_pins>;
+
+    clock-frequency = <400000>;
+    sda-delay = <100>;
+    i2c_mode = <0>;
+    status = "okay";
+
+    #address-cells = <1>;
+    #size-cells = <0>;
+
+    sensor0: camera@0x30{
+        compatible = "anyka,sensor0";
+        reg = <0x30>;
+
+        /* 0xffff means the gpio is invalid */
+        reset-gpio = <&gpio 18 1>;
+        pwdn-gpio = <&gpio 0xffff 1>;   //SKY130C minisys调试使用48 txd
+        fsync-gpio = <&gpio 0xffff 1>;
+        status = "okay";
+
+        port {
+            sensor0_0: endpoint@0 {
+                remote-endpoint = <&mipi0_in>;
+            };
+        };
+    };
+};
+
+&i2c2 {
+    pinctrl-names = "default";
+    pinctrl-0 = <&i2c2_pins>;
+
+    clock-frequency = <312000>;
+    sda-delay = <100>;
+    i2c_mode = <0>;
+    status = "okay";
+
+    sensor1: camera@0x32{
+        compatible = "anyka,sensor0";
+        reg = <0x32>;
+
+        /* 0xffff means the gpio is invalid
+        reset-gpio = <&gpio 19 1>;
+        pwdn-gpio = <&gpio 18 1>;
+        fsync-gpio = <&gpio 27 1>;*/
+        status = "okay";
+
+        port {
+            sensor1_0: endpoint@1 {
+                remote-endpoint = <&mipi1_in>;
+            };
+        };
+    };
+};
+
+&vi0{
+    pinctrl-names = "dvp0_8bit", "dvp0_10bit", "dvp0_12bit",
+        "mipi0_1lane_single", "mipi0_2lane_single",
+        "csi0_sclk", "csi1_sclk",
+        "pwm0", "pwm1",
+        "pwm0_idle", "pwm1_idle";
+
+    pinctrl-0 = <&dvp0_8bits_pins>,<&csi0_sclk_pin>;
+    pinctrl-1 = <&dvp0_10bits_pins>,<&csi0_sclk_pin>;
+    pinctrl-2 = <&dvp0_12bits_pins>,<&csi0_sclk_pin>;
+    pinctrl-3 = <&mipi0_1lane_pins>,<&csi0_sclk_pin>;
+    pinctrl-4 = <&mipi0_2lane_pins>,<&csi0_sclk_pin>;
+    pinctrl-5= <&csi0_sclk_pin>;
+    pinctrl-6 = <&csi1_sclk_pin>;
+    status = "okay";
+
+    v4l2_memory_type = <1>;//0->V4L2_MEMORY_USERPTR, 1->V4L2_MEMORY_MMAP
+    drop_frame_num = <1>;//drop frame nume,0->nor drop, 1->drop one frame
+
+    //csi_mipi_lane_swap = <0x0 0x4 0x1 0x2 0x5 0x3>;//MIPI_RX_L0~5. 2336
+    //csi_mipi_lane_swap = <0x4 0x0 0x1 0x5 0x2 0x3>;//MIPI_RX_L0~5.   2337x
+    csi_mipi_lane_swap = <0x0 0x4 0x1 0x2 0x3 0x5>;//MIPI_RX_L0~5.   2053x
+
+    csi_mipi_dndp_swap = <0 0 0 0 0 0>;//MIPI_RX_L0~5. 0: noswap; others: swap
+
+    ports {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        port@0 {
+            #address-cells = <1>;
+            #size-cells = <0>;
+            reg = <0>; //mipi0
+
+            mipi0_in: endpoint@0 {
+                //reg = <0>;
+                remote-endpoint = <&sensor0_0>;
+            };
+        };
+
+        port@1 {
+            #address-cells = <1>;
+            #size-cells = <0>;
+            reg = <1>; //mipi1
+
+            mipi1_in: endpoint@1 {
+                //reg = <0>;
+                remote-endpoint = <&sensor1_0>;
+            };
+        };
+    };
+
+    quick_start{
+        compatible = "anyka,isp_quick_start";
+
+        /* common attr — MUST mirror [qs_demo] in anyka_app.ini, else
+         * update_quick_start_cfg() sees a mismatch (driver preset from the
+         * first-boot qs_config.bin built from these props vs the ini values)
+         * and loops "new quick start config is not work until system reboot"
+         * + system("reboot"), so quick-start preview never comes up. The
+         * original sky130 dts carried these; they were lost in the develop
+         * split. With no DTS fallback qs_get_common_para() leaves them
+         * zero/uninit on first boot. */
+        max_video_num = <1>;
+        open_videos_id = <0x1>;
+        stitch_mode = <0>;
+        stitch_order = <0x0>;
+        3DNR_memsize = <2130>;
+
+        //main chn info
+        main_channel_enable = <1>;
+        main_channel_width = <1920>;
+        main_channel_height = <1080>;
+        main_venc_mode = <1>;/*0:encode frame in user layer, 1:encode frame in kernel layer;*/
+        main_chn_mode = <1>;/*0->fream, 1->slice*/
+        main_chn_buf = <2>;/*fream:yuv buffer,  slice:slice num*/
+
+        //sub chn info
+        sub_channel_enable = <1>;
+        sub_channel_width = <640>;
+        sub_channel_height = <360>;
+        sub_venc_mode = <1>;/*0:encode frame in user layer, 1:encode frame in kernel layer;*/
+        sub_chn_mode = <0>;/*0->fream, only frame*/
+        sub_chn_buf = <2>;/*fream:yuv buffer*/
+
+        //thd chn info
+        third_channel_enable = <1>;
+        third_channel_width = <320>;
+        third_channel_height = <180>;
+        thd_encode_mode = <0>;/*0:encode frame in user layer, 1:encode frame in kernel layer;*/
+        thd_chn_mode = <0>;/*0->fream, only frame*/
+        thd_chn_buf = <2>;/*fream:yuv buffer*/
+
+        //dev and chn crop info
+        //vi dev crop info
+        crop_left = <0>;
+        crop_top = <0>;
+        crop_width = <0>;
+        crop_height = <0>;
+
+        //main chn crop info
+        main_crop_left = <0>;
+        main_crop_top = <0>;
+        main_crop_width = <0>;
+        main_crop_height = <0>;
+
+        //sub chn crop info
+        sub_crop_left = <0>;
+        sub_crop_top = <0>;
+        sub_crop_width = <0>;
+        sub_crop_height = <0>;
+
+        //thd chn crop info
+        thd_crop_left = <0>;
+        thd_crop_top = <0>;
+        thd_crop_width = <0>;
+        thd_crop_height = <0>;
+
+        venc_chn0_bind_vi_chn = <0>; /*0:main, 1: sub*/
+        venc_chn0_width = <1920>;
+        venc_chn0_height = <1080>;
+        venc_chn0_fps = <14>;
+        venc_chn0_profile = <0>; /*0:H264-main, 4: H265-main, 8:JPEG*/
+        venc_chn0_br_mode = <4>; /*0:cbr, 1: vbr, 4:avbr*/
+        venc_chn0_initqp = <100>;
+        venc_chn0_minqp = <25>;
+        venc_chn0_maxqp = <48>;
+        venc_chn0_maxbitrate = <1024>;
+        venc_chn0_enc_level = <50>;
+        venc_chn0_enc_out_type = <0>; /* 0:H264, 1:JPEG, 2:H265 */
+        venc_chn0_max_picture_size = <512>;
+
+        venc_chn1_bind_vi_chn = <1>; /*0:main, 1: sub*/
+        venc_chn1_width = <640>;
+        venc_chn1_height = <360>;
+        venc_chn1_fps = <15>;
+        venc_chn1_profile = <8>; /*0:H264-main, 4: H265-main, 8:JPEG*/
+        venc_chn1_br_mode = <1>; /*0:cbr, 1: vbr*/
+        venc_chn1_initqp = <50>;
+        venc_chn1_minqp = <25>;
+        venc_chn1_maxqp = <50>;
+        venc_chn1_enc_level = <50>;
+        venc_chn1_enc_out_type = <1>; /* 0:H264, 1:JPEG, 2:H265 */
+
+        fastae_mode = <0>;/* mode with two bit*/
+                      /* 0 bit[00]: without ae_table */
+                      /* 1 bit[01]: only enable soft ae_table */
+                      /* 2 bit[10]: only enable hw ae_table */
+                      /* 3 bit[11]: enable hw and soft ae_table, use soft to fix hw limit */
+        day2night_threshold = <500>; /* when fastae_mode is 2 or 3, set to 82(adc value), else set to 900 (env=ae/lumi)*/
+        night2night_threshold = <400>;
+        bining_mode = <0>;/*1 enable bining mode, 0:disable*/
+        ae_stable_range = <6>; /*假设目标亮度为40lumi, 则收敛到[34,46]区间内即算稳定，开始送编码*/
+
+        ircut_a_gpio = <&gpio 23 1>;
+        ircut_b_gpio = <&gpio 0xffff 1>;
+        irled_gpio = <&gpio 10 1>;
+        whiteled_gpio = <&gpio 0xffff 0>;
+        mirror_enable = <1>;
+        flip_enable = <1>;
+
+        /*light_sensor*/
+        ain_idex =  <1>;/*0 --> ain0, 1 --> ain1*/
+        /* compensation section list: <min max compensation-value> */
+        light-compensation-list = <700  1000 50
+                                   1000 1200 150
+                                   1200 1800 200
+                                   1800 2200 250>;
+
+        isp_cfg_file = "sensorid:3336,/etc/config/isp_sc3336_mipi_2lane.conf",
+                       "sensorid:23370f,/etc/config/isp_sc2337p_mipi_2lane_av130.conf",
+                       "sensorid:2063,/etc/config/isp_gc2053_mipi_2lane_av100.conf",
+                       "sensorid:233a,/etc/config/isp_sc223a_mipi_2lane.conf";
+
+        status = "disable";
+    };
+};

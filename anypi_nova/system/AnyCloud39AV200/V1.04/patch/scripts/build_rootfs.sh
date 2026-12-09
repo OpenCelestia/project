@@ -856,6 +856,10 @@ process_wifi_scripts()
         rm rootfs/usr/sbin/atbm_cli_6031x_300w
         rm rootfs/usr/sbin/atbm_tool_6031x_300w
         rm rootfs/usr/sbin/nimble_linux_6031x_300w
+        # Combo BLE uses /dev/atbm_ioctl + NimBLE host (nimble_hogp); drop vendor hosts.
+        rm -f rootfs/usr/sbin/nimble_linux
+        rm -f rootfs/usr/sbin/atbm_cli
+        rm -f rootfs/usr/sbin/atbm_tool
         # wifi_driver.sh from patch utils (ATBM6162 SDIO); process_utils copies it later
     else
         echo "Wifi Type Error, please check!"

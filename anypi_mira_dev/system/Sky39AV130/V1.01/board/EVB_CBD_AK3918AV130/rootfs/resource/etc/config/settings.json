@@ -29,6 +29,12 @@
       "type": "so",
       "so_path": "/usr/lib/libipc_cam_app.so",
       "config_path": "/etc/config/fw_video_config.json"
+    },
+    "studio": {
+      "enable": true,
+      "type": "so",
+      "so_path": "/usr/lib/libstudio.so",
+      "config_path": ""
     }
   }
 }

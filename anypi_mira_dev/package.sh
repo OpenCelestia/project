@@ -13,7 +13,11 @@ if test -f "$PROJ_DIR/setup_toolchain.sh" ; then
 fi
 
 BUILD_SRC_DIR=${1:-${BUILD_DIR}}
-REL_SOC_PLATFORM_DIR=${2:-system/Sky39AV130/V1.01}
+# SDK version comes from the project config.mk (CONFIG_SOC_SDK_VERSION); the
+# build.sh caller passes REL_SOC_PLATFORM_DIR as $2, so this default only
+# matters for manual runs.
+_mira_sdk_ver=${CONFIG_SOC_SDK_VERSION:-$(sed -n 's/^CONFIG_SOC_SDK_VERSION *= *//p' "$PROJ_DIR/config.mk" | head -1)}
+REL_SOC_PLATFORM_DIR=${2:-system/Sky39AV130/$_mira_sdk_ver}
 RESOURCE_INSTALL_DIR=${3:-}
 SOC_PLATFORM_INSTALL_DIR=${4:-${SOC_PLATFORM_INSTALL_DIR}}
 
@@ -49,7 +53,7 @@ make -C "$PROJ_DIR" user.strip.elf \
     SYSTEM_CORE_INSTALL_DIR="${SYSTEM_CORE_INSTALL_DIR}" \
     FRAMEWORK_INSTALL_DIR="${FRAMEWORK_INSTALL_DIR}" \
     THIRD_PARTY_INSTALL_DIR="${THIRD_PARTY_INSTALL_DIR}" \
-    COMPILATION_RULES="${COMPILATION_RULES:-$PROJ_DIR/system/Sky39AV130/V1.01/rules.mk}" \
+    COMPILATION_RULES="${COMPILATION_RULES:-$PROJ_DIR/system/Sky39AV130/$_mira_sdk_ver/rules.mk}" \
     PROJECT_CONFIG_FILE="${PROJECT_CONFIG_FILE:-$PROJ_DIR/config.mk}"
 
 if test ! -f "$IMAGE_DIR/user.strip.elf" ; then
@@ -59,14 +63,28 @@ fi
 
 # config.lfs is 512KB. Drop unused sensor ISP blobs before mklfs.
 _cfg="$SDK_BUILD/rootfs/resource/etc/config"
+_board_cfg="$PROJ_DIR/system/Sky39AV130/$_mira_sdk_ver/board/EVB_CBD_AK3918AV130/rootfs/resource/etc/config"
 _isp_name="isp_sc1346_mipi_1lane_av130.conf"
-_isp_board="$PROJ_DIR/system/Sky39AV130/V1.01/board/EVB_CBD_AK3918AV130/rootfs/resource/etc/config/$_isp_name"
+_isp_board="$_board_cfg/$_isp_name"
 if test -d "$_cfg" ; then
-    # Celestia ipcamera: settings.json + fw_* / hal_* only (no vendor anyka_app.ini).
-    rm -f "$_cfg"/anyka_app.ini
-    rm -f "$_cfg"/isp_gc1084_*.conf "$_cfg"/isp_sc2331x_*.conf "$_cfg"/isp_sc2337x_*.conf \
-        "$_cfg"/isp_sc2337p_*.conf "$_cfg"/isp_gc20c3_*.conf \
-        "$_cfg"/isp_sc202cs_*.conf
+    # Board overlay wins for Celestia runtime configs (settings / wifi / fw_*).
+    if test -d "$_board_cfg" ; then
+        for _f in "$_board_cfg"/* ; do
+            test -f "$_f" || continue
+            cp -f "$_f" "$_cfg/$(basename "$_f")"
+        done
+    fi
+    # Celestia ipcamera: settings.json + fw_* / hal_* only (no vendor anyka_app*.ini).
+    rm -f "$_cfg"/anyka_app.ini "$_cfg"/anyka_app_quad.ini
+    # V1.03 rootfs ships per-sensor ISP confs (gc2053/sc2337p/dual variants...);
+    # keep only the sc1346 board conf. Enumerate-free so new SDK versions pass.
+    for _old in "$_cfg"/isp_*.conf ; do
+        test -f "$_old" || continue
+        case "$(basename "$_old")" in
+            "$_isp_name") ;;
+            *) rm -f "$_old" ;;
+        esac
+    done
     if test ! -f "$_cfg/$_isp_name" && test -f "$_isp_board" ; then
         cp -f "$_isp_board" "$_cfg/$_isp_name"
     fi
@@ -74,16 +92,17 @@ if test -d "$_cfg" ; then
         echo "ERROR: missing $_cfg/$_isp_name"
         exit 1
     fi
-    sed -i \
-        -e "s|isp_gc1084_mipi_1lane_av130.conf|${_isp_name}|g" \
-        -e "s|isp_sc2331x_mipi_2lane_slave_av130.conf|${_isp_name}|g" \
-        -e "s|isp_sc2337x_mipi_2lane_slave_max40fps_av130.conf|${_isp_name}|g" \
-        -e "s|isp_sc2331x_mipi_2lane_slave_max30fps_av130.conf|${_isp_name}|g" \
-        -e "s|isp_sc2331x_mipi_2lane_slave_max46fps_av130.conf|${_isp_name}|g" \
-        -e "s|isp_sc2331x_mipi_2lane_slave_max46fps_quad_av130.conf|${_isp_name}|g" \
-        -e "s|isp_gc20c3_mipi_2lane_av130_master_slave.conf|${_isp_name}|g" \
-        -e "s|isp_sc2337p_mipi_2lane_slave_av130.conf|${_isp_name}|g" \
-        "$_cfg"/*.ini
+    if test ! -f "$_cfg/wifi_config.ini" ; then
+        echo "ERROR: missing $_cfg/wifi_config.ini (board overlay not applied)"
+        exit 1
+    fi
+    if test ! -f "$_cfg/settings.json" ; then
+        echo "ERROR: missing $_cfg/settings.json"
+        exit 1
+    fi
+    # V1.03 rtsp ini entries reference per-sensor ISP names; normalize every
+    # isp_*.conf reference to the one conf mira ships.
+    sed -i "s|isp_[a-z0-9_]*\.conf|${_isp_name}|g" "$_cfg"/*.ini
 fi
 
 # Romfs is read-only on AliOS: mount/log parents must exist in the image (mkdir on / fails).
@@ -115,19 +134,35 @@ mkdir -p "$OUT_DIR/burntool"
 if test -d "$SDK_BUILD/tools/burntool" ; then
     cp -rf "$SDK_BUILD/tools/burntool"/* "$OUT_DIR/burntool/" || true
 fi
-# tools/burntool ships the vendor images. Overlay this build's flash files.
+# Board burn profile (partition table / env). Apply before image overlay so
+# this build's root.romfs/uImage are not clobbered by stale SDK burntool copies.
+_proj_bt="$PROJ_DIR/system/Sky39AV130/$_mira_sdk_ver/board/EVB_CBD_AK3918AV130/tools/burntool"
+if test -d "$_proj_bt" ; then
+    cp -f "$_proj_bt"/* "$OUT_DIR/burntool/"
+fi
+# Overlay this build's flash files last (canonical burn set).
 for f in uImage zImage u-boot.bin u-boot.img u-boot-spl.bin root.romfs config.lfs ; do
     if test -f "$IMAGE_DIR/$f" ; then
         cp -f "$IMAGE_DIR/$f" "$OUT_DIR/burntool/"
+        # Keep SDK tools/burntool in sync — GUI often opens that path.
+        if test -d "$SDK_BUILD/tools/burntool" ; then
+            cp -f "$IMAGE_DIR/$f" "$SDK_BUILD/tools/burntool/"
+        fi
     fi
 done
 if ls "$IMAGE_DIR"/*.dtb >/dev/null 2>&1 ; then
     cp -f "$IMAGE_DIR"/*.dtb "$OUT_DIR/burntool/"
+    if test -d "$SDK_BUILD/tools/burntool" ; then
+        cp -f "$IMAGE_DIR"/*.dtb "$SDK_BUILD/tools/burntool/"
+    fi
 fi
-# Board burn profile selects the kernel DTB. Applied after the SDK burntool copy.
-_proj_bt="$PROJ_DIR/system/Sky39AV130/V1.01/board/EVB_CBD_AK3918AV130/tools/burntool"
-if test -d "$_proj_bt" ; then
-    cp -f "$_proj_bt"/* "$OUT_DIR/burntool/"
+if test -d "$_proj_bt" && test -d "$SDK_BUILD/tools/burntool" ; then
+    cp -f "$_proj_bt"/* "$SDK_BUILD/tools/burntool/"
+    for f in uImage zImage u-boot.bin u-boot.img u-boot-spl.bin root.romfs config.lfs ; do
+        if test -f "$IMAGE_DIR/$f" ; then
+            cp -f "$IMAGE_DIR/$f" "$SDK_BUILD/tools/burntool/"
+        fi
+    done
 fi
 
 echo "Mira product out: $OUT_DIR (build/, install/, burntool/ only)"

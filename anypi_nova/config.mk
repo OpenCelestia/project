@@ -24,6 +24,14 @@ CONFIG_BOARD = PDB_MBD_AK3918AV200_ACTCAM
 # WiFi module (ATBM6162 SDIO → HAL wpa_supplicant backend, wlan0)
 CONFIG_WIFI_TYPE = atbm6162
 
+############################################################
+## BLE (HAL outlet + app stack). See docs/architecture/ble_unified_nimble_bluez.md
+############################################################
+# App protocol stack: nimble | bluez | none
+CONFIG_BLE_STACK = nimble
+# HAL backend: atbm_ble | atbm_ble_legacy | hci_kernel | none
+CONFIG_BLE_TRANSPORT = atbm_ble
+
 # LCD logical resolution (SSOT; mirrors app_globle_config.h LCD_*_RES_MAX fallback)
 CONFIG_LCD_HOR_RES = 800
 CONFIG_LCD_VER_RES = 480
@@ -71,7 +79,7 @@ CONFIG_THIRD_PARTY_SO_ALLOWLIST = zxing cjson curl zlib iniparser iconv freetype
 # Cloud Services
 # ============================================================
 CONFIG_APP_CLOUD_TUYA = n
-CONFIG_APP_CLOUD_VOLC = n
+CONFIG_APP_CLOUD_VOLC = y
 # Note: CONFIG_APP_CLOUD_ALIYUN is defined in cloud/aliyun/Makefile
 
 # Cloud Link Support (for OTA encrypted firmware)
@@ -103,7 +111,7 @@ CONFIG_APP_TABLET_IPC_CAMERA = y
 CONFIG_APP_TABLET_CAMERA = y
 CONFIG_APP_TABLET_AUDIO_ALGO = y
 CONFIG_APP_TABLET_SETTING = y
-CONFIG_APP_TABLET_VOLC_ENGINE = n
+CONFIG_APP_TABLET_VOLC_ENGINE = y
 CONFIG_APP_TABLET_CALCULATOR = y
 CONFIG_APP_TABLET_SNAKE = y
 CONFIG_APP_TABLET_EMU = y

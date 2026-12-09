@@ -1,11 +1,35 @@
 # SPDX-License-Identifier: Apache-2.0
 ## anypi_mira_dev - EVB_CBD_AK3918AV130 / headless aos ipcamera (see docs/design/mira/anypi_mira.md)
-## SoC: Sky39AV130 + V1.01; root must sync PDK system/Sky39AV130/V1.01/.
+## SoC: Sky39AV130 + V1.03 (V1.01 overlay kept; switch CONFIG_SOC_SDK_VERSION to roll back).
+## Root must sync PDK system/Sky39AV130/$(CONFIG_SOC_SDK_VERSION)/.
 CONFIG_SOC_PLATFORM = Sky39AV130
-CONFIG_SOC_SDK_VERSION = V1.01
+CONFIG_SOC_SDK_VERSION = V1.03
 CONFIG_OS_NAME = aos
 CONFIG_CHIP_SERIES = AK3918AV130
 CONFIG_BOARD = EVB_CBD_AK3918AV130
+
+############################################################
+## Sky39AV130 V1.03 knobs (new in vendor config.mk; V1.01 ignores them).
+## Board overlay replaces the vendor config.mk wholesale, so these are
+## injected into the staged SDK config.mk by build_soc_system.sh.
+## XIP/XIP_KERNEL: XIP memory compression (coexists with fast-launch).
+## DDR_16M/DDR_32M: DDR capacity variant (mutually exclusive, NOR only;
+##   needs the matching _16m/_32m dtb + env). Default n = 64M baseline.
+## CPU_CODE_MODE: arm/thumb ISA set selection (dep_lib/lib_isa/driver_isa).
+############################################################
+CONFIG_XIP = n
+CONFIG_XIP_KERNEL = n
+CONFIG_DDR_16M = n
+CONFIG_DDR_32M = n
+CONFIG_CPU_CODE_MODE = arm
+
+############################################################
+## BLE (docs/architecture/ble_unified_nimble_bluez.md)
+## aos ipcamera: no BLE product path.
+############################################################
+CONFIG_BLE_STACK = none
+CONFIG_BLE_TRANSPORT = none
+
 CONFIG_BOARD_SUPPORT_DMIC = n
 CONFIG_BOARD_SUPPORT_LCD = n
 CONFIG_CELESTIA_FASTSYS = n
@@ -20,6 +44,9 @@ CONFIG_APP_RTSP = y
 CONFIG_APP_NEBULA = y
 CONFIG_APP_UVC = n
 CONFIG_APP_WEATHER = n
+# studio: PC sync tool daemon (TCP 7777); aos static image, file/reboot
+# channels only (no fb/evdev/shell on mira) — see services/studio/src/studio.c
+CONFIG_APP_STUDIO = y
 CONFIG_APP_PACKAGES_TABLET = n
 CONFIG_APP_PACKAGES_WEARABLE = n
 CONFIG_APP_PACKAGES_IPCAMERA = y
@@ -27,7 +54,8 @@ CONFIG_APP_IPCAMERA_MIKE_CAM = n
 CONFIG_APP_USB_MSC_SUPPORT = n
 CONFIG_FW_SYSTEM = y
 CONFIG_FW_RUNTIME_BOOTSTRAP = y
-CONFIG_FW_RUNTIME_CONSOLE = n
+# Dev EVB: serial console ON so massboot/serial debugging works on-board.
+CONFIG_FW_RUNTIME_CONSOLE = y
 CONFIG_FW_RUNTIME_WATCHDOG = n
 CONFIG_FW_RUNTIME_POWER_BUTTON = n
 CONFIG_FW_MULTIMEDIA = y
@@ -49,6 +77,9 @@ CONFIG_FW_DEVICE_LED = y
 CONFIG_FW_DEVICE_POWER = n
 CONFIG_FW_NETWORK = y
 CONFIG_FW_NETWORK_WIFI = y
+# Wired ethernet disabled by request 2026-12-02: board unstable with eth0 in
+# the boot path; WiFi (uwlan/akdemo) is the sole network path. Re-enable by
+# setting both keys back to y (requires CONFIG_HW_ETHERNET=y too).
 CONFIG_FW_NETWORK_ETHERNET = n
 CONFIG_FW_NETWORK_RTSP_SERVER = y
 CONFIG_FW_NETWORK_CELLULAR = n
@@ -71,6 +102,7 @@ CONFIG_HW_OSD = n
 CONFIG_HW_VISION_ISP = y
 CONFIG_HW_VISION_MOTION_DETECT = y
 CONFIG_HW_WIFI = y
+# Wired ethernet disabled by request 2026-12-02 (see CONFIG_FW_NETWORK_ETHERNET).
 CONFIG_HW_ETHERNET = n
 CONFIG_HW_INPUT_KEYBOARD = n
 CONFIG_HW_INPUT_TOUCH = n
@@ -115,16 +147,16 @@ CONFIG_APP_MAIN_OBJECTS_ONLY = y
 BUILD_SHARED = n
 # compat must be the first -I so <unistd.h> / <pthread.h> / <sys/ioctl.h> hit the
 # Sky39AV130 POSIX additions (platform/include/alios/compat) before the SDK
-# external headers and the toolchain libc.
-CORE_COMPAT_INC := $(abspath $(dir $(PROJECT_CONFIG_FILE))system/Sky39AV130/V1.01/platform/include/alios/compat)
+# external headers and the toolchain libc. Version comes from CONFIG_SOC_SDK_VERSION.
+CORE_COMPAT_INC := $(abspath $(dir $(PROJECT_CONFIG_FILE))system/Sky39AV130/$(CONFIG_SOC_SDK_VERSION)/platform/include/alios/compat)
 CFLAGS := -I$(CORE_COMPAT_INC) $(filter-out -I$(CORE_COMPAT_INC),$(CFLAGS))
 CFLAGS += -DKERNEL_AOS
 # USB WiFi enumerate settle, consumed only by hardware/network/wifi uwlan HAL.
 CFLAGS += -DCONFIG_HW_WIFI_ENUM_DELAY_MS=1200
 # ak_vpss_struct.h / ak_common_audio.h select AV130 layouts from this macro.
 CFLAGS += -D__CHIP_AK3918AV130_SERIES
-CFLAGS += -I$(abspath $(dir $(PROJECT_CONFIG_FILE))../../system/Sky39AV130/V1.01/platform/include)
-CFLAGS += -I$(abspath $(dir $(PROJECT_CONFIG_FILE))../../system/Sky39AV130/V1.01/platform/include/alios/internal)
+CFLAGS += -I$(abspath $(dir $(PROJECT_CONFIG_FILE))../../system/Sky39AV130/$(CONFIG_SOC_SDK_VERSION)/platform/include)
+CFLAGS += -I$(abspath $(dir $(PROJECT_CONFIG_FILE))../../system/Sky39AV130/$(CONFIG_SOC_SDK_VERSION)/platform/include/alios/internal)
 LDFLAGS += -L$(ARM_LIBC_PATH) -L$(ARM_LIBGCC_PATH)
 LDFLAGS += -nostdlib -nostartfiles -static
 LDFLAGS += -mcpu=arm926ej-s -mfloat-abi=soft -mlong-calls
