@@ -79,7 +79,7 @@ CONFIG_THIRD_PARTY_SO_ALLOWLIST = zxing cjson curl zlib iniparser iconv freetype
 # Cloud Services
 # ============================================================
 CONFIG_APP_CLOUD_TUYA = n
-CONFIG_APP_CLOUD_VOLC = y
+CONFIG_APP_CLOUD_VOLC = n
 # Note: CONFIG_APP_CLOUD_ALIYUN is defined in cloud/aliyun/Makefile
 
 # Cloud Link Support (for OTA encrypted firmware)
@@ -111,7 +111,7 @@ CONFIG_APP_TABLET_IPC_CAMERA = y
 CONFIG_APP_TABLET_CAMERA = y
 CONFIG_APP_TABLET_AUDIO_ALGO = y
 CONFIG_APP_TABLET_SETTING = y
-CONFIG_APP_TABLET_VOLC_ENGINE = y
+CONFIG_APP_TABLET_VOLC_ENGINE = n
 CONFIG_APP_TABLET_CALCULATOR = y
 CONFIG_APP_TABLET_SNAKE = y
 CONFIG_APP_TABLET_EMU = y
