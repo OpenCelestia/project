@@ -17,7 +17,7 @@ CONFIG_OS_NAME = linux
 CONFIG_BOARD = EVB_MBD_AK3918AV200
 
 ############################################################
-## BLE (docs/architecture/ble_unified_nimble_bluez.md)
+## BLE
 ## EVB WiFi is atbm6032 (board config.mk); HAL uses atbm_ble.ko legacy path.
 ############################################################
 CONFIG_BLE_TRANSPORT = atbm_ble_legacy

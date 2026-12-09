@@ -24,7 +24,7 @@ CONFIG_DDR_32M = n
 CONFIG_CPU_CODE_MODE = arm
 
 ############################################################
-## BLE (docs/architecture/ble_unified_nimble_bluez.md)
+## BLE
 ## aos ipcamera: no BLE product path.
 ############################################################
 CONFIG_BLE_STACK = none

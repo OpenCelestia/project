@@ -36,7 +36,7 @@ CONFIG_CELESTIA_FASTSYS = n
 CONFIG_WIFI_TYPE = aic8800
 
 ############################################################
-## BLE (docs/architecture/ble_unified_nimble_bluez.md)
+## BLE
 ## aic8800 has no atbm_ble HAL backend yet; start() returns NOT_SUPPORTED.
 ############################################################
 CONFIG_BLE_STACK = none

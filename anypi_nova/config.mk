@@ -25,7 +25,7 @@ CONFIG_BOARD = PDB_MBD_AK3918AV200_ACTCAM
 CONFIG_WIFI_TYPE = atbm6162
 
 ############################################################
-## BLE (HAL outlet + app stack). See docs/architecture/ble_unified_nimble_bluez.md
+## BLE (HAL outlet + app stack).
 ############################################################
 # App protocol stack: nimble | bluez | none
 CONFIG_BLE_STACK = nimble
